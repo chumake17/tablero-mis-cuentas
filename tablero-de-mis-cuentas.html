@@ -1,0 +1,753 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Tablero de mis cuentas</title>
+    <script id="hatch-space-target">
+      (() => {
+        const params = new URLSearchParams(location.hash.slice(1));
+        const root = document.documentElement;
+        if (params.get("hatch_target") === "tv") root.dataset.hatchTarget = "tv";
+        const widget = params.get("hatch_view") === "widget";
+        root.dataset.hatchView = widget ? "widget" : "app";
+        if (widget) {
+          root.dataset.hatchWidget = params.get("hatch_widget") || "default";
+          root.dataset.hatchInstance = params.get("hatch_instance") || "";
+          const sizes = ["small", "medium", "large", "watch", "watch_round"];
+          root.dataset.hatchSize = sizes.includes(params.get("hatch_size")) ? params.get("hatch_size") : "small";
+          const style = document.createElement("style");
+          style.textContent = 'html[data-hatch-view="widget"], html[data-hatch-view="widget"] body { background: transparent; }';
+          document.head.prepend(style);
+        }
+      })();
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+    <style>
+      button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      body { padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)); }
+
+      :root {
+        --bg: #eef1f4;
+        --surface: #ffffff;
+        --surface-2: #e6ebef;
+        --ink: #131a22;
+        --ink-2: #48586a;
+        --ink-3: #7c8b9b;
+        --line: #d5dde4;
+        --gold: #a86e08;
+        --gold-soft: #fdf3dd;
+        --green: #177245;
+        --green-soft: #e2f3e9;
+        --amber: #9a6a06;
+        --amber-soft: #fdf0d3;
+        --red: #b3372c;
+        --red-soft: #fbe7e4;
+        --gray-soft: #e8edf1;
+        --fb: #1877f2;
+        --yt: #d92313;
+        --tt: #111418;
+        --ig: #b02a7c;
+        --kw: #e05f00;
+        --shadow: 0 1px 2px rgb(19 26 34 / 0.06), 0 8px 24px -18px rgb(19 26 34 / 0.35);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b0f14;
+          --surface: #151d26;
+          --surface-2: #1d2833;
+          --ink: #edf2f6;
+          --ink-2: #a9b8c6;
+          --ink-3: #72859a;
+          --line: #26313d;
+          --gold: #e2a63d;
+          --gold-soft: #2b2110;
+          --green: #3fbf85;
+          --green-soft: #123325;
+          --amber: #e0aa3e;
+          --amber-soft: #2e2410;
+          --red: #e0685c;
+          --red-soft: #331814;
+          --gray-soft: #232f3b;
+          --fb: #5ea0f7;
+          --yt: #f0665a;
+          --tt: #e8edf2;
+          --ig: #e06bab;
+          --kw: #f08a3c;
+          --shadow: 0 1px 2px rgb(0 0 0 / 0.4), 0 10px 28px -18px rgb(0 0 0 / 0.8);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Archivo", system-ui, -apple-system, "Segoe UI", sans-serif;
+        font-size: 16px;
+        line-height: 1.45;
+      }
+      .num { font-variant-numeric: tabular-nums; }
+
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 20px 16px 40px; }
+
+      /* ---------- Encabezado ---------- */
+      .head { padding: 10px 0 4px; }
+      .head h1 {
+        margin: 0;
+        font-size: clamp(30px, 6vw, 46px);
+        font-weight: 900;
+        letter-spacing: -0.02em;
+        line-height: 1.05;
+      }
+      .head .sub {
+        margin: 10px 0 0;
+        color: var(--ink-2);
+        font-size: 15px;
+        max-width: 62ch;
+      }
+      .head .sub strong { color: var(--ink); }
+      .corte {
+        display: inline-flex; align-items: center; gap: 8px;
+        margin-top: 14px; padding: 7px 12px;
+        background: var(--surface); border: 1px solid var(--line); border-radius: 999px;
+        font-size: 13px; color: var(--ink-2); font-weight: 600;
+      }
+      .corte .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); flex: none; }
+
+      .totales {
+        display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px;
+        margin: 22px 0 6px;
+      }
+      .total {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
+        padding: 14px 16px; box-shadow: var(--shadow);
+      }
+      .total .v { font-size: 30px; font-weight: 900; letter-spacing: -0.02em; line-height: 1; }
+      .total .k { margin-top: 6px; font-size: 13px; color: var(--ink-2); font-weight: 600; }
+
+      /* ---------- La apuesta ---------- */
+      .apuesta {
+        margin-top: 18px;
+        background: var(--ink); color: #f2f6f9;
+        border-radius: 20px; padding: 22px;
+        display: grid; gap: 18px;
+      }
+      @media (prefers-color-scheme: dark) {
+        .apuesta { background: #1a1408; border: 1px solid #3d2f12; color: #f6ecd7; }
+      }
+      .apuesta .tag {
+        font-size: 12px; font-weight: 800; letter-spacing: 0.14em; text-transform: uppercase;
+        color: var(--gold);
+      }
+      @media (prefers-color-scheme: light) { .apuesta .tag { color: #f0b93e; } }
+      .apuesta h2 { margin: 6px 0 0; font-size: clamp(22px, 4.5vw, 30px); font-weight: 800; letter-spacing: -0.01em; line-height: 1.15; }
+      .apuesta p { margin: 8px 0 0; color: #c3cedb; font-size: 15px; max-width: 58ch; }
+      @media (prefers-color-scheme: dark) { .apuesta p { color: #cbbd97; } }
+      .apuesta .mini {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 10px;
+      }
+      .apuesta .mini a, .apuesta .mini div {
+        background: rgb(255 255 255 / 0.07); border: 1px solid rgb(255 255 255 / 0.14);
+        border-radius: 14px; padding: 12px 14px; color: inherit; text-decoration: none; display: block;
+      }
+      .apuesta .mini .n { font-weight: 800; font-size: 16px; }
+      .apuesta .mini .d { font-size: 13px; color: #aebccb; margin-top: 3px; }
+      @media (prefers-color-scheme: dark) { .apuesta .mini .d { color: #b3a37e; } }
+      .apuesta .mini .big { font-size: 24px; font-weight: 900; }
+
+      /* ---------- Filtros ---------- */
+      .filtros {
+        position: sticky; top: 0; z-index: 20;
+        display: flex; gap: 8px; flex-wrap: wrap;
+        padding: 14px 0 10px;
+        background: linear-gradient(var(--bg) 82%, transparent);
+      }
+      .filtros button {
+        appearance: none; border: 1px solid var(--line); background: var(--surface);
+        color: var(--ink-2); font: inherit; font-size: 14px; font-weight: 700;
+        padding: 8px 16px; border-radius: 999px; cursor: pointer; min-height: 40px;
+      }
+      .filtros button[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+      .filtros button:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+
+      /* ---------- Secciones y tarjetas ---------- */
+      section.plat { margin-top: 26px; }
+      section.plat[hidden] { display: none; }
+      .plat-head { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; }
+      .plat-head h2 { margin: 0; font-size: 22px; font-weight: 900; letter-spacing: -0.01em; }
+      .plat-head .count { color: var(--ink-3); font-size: 14px; font-weight: 600; }
+      .plat-head .nota { color: var(--ink-2); font-size: 14px; }
+
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+      .card {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+        padding: 18px; box-shadow: var(--shadow);
+        display: flex; flex-direction: column; gap: 10px;
+      }
+      .card .top { display: flex; align-items: flex-start; gap: 10px; }
+      .pdot { width: 12px; height: 12px; border-radius: 4px; margin-top: 6px; flex: none; }
+      .pdot.fb { background: var(--fb); } .pdot.yt { background: var(--yt); }
+      .pdot.tt { background: var(--tt); } .pdot.ig { background: var(--ig); }
+      .pdot.kw { background: var(--kw); }
+      .card h3 { margin: 0; font-size: 19px; font-weight: 800; letter-spacing: -0.01em; line-height: 1.2; }
+      .handle { color: var(--ink-3); font-size: 14px; font-weight: 600; margin-top: 2px; }
+      .star { margin-left: auto; color: var(--gold); font-size: 18px; flex: none; line-height: 1; padding-top: 2px; }
+      .card .desc { color: var(--ink-2); font-size: 14.5px; margin: 0; }
+      .stats { display: flex; flex-wrap: wrap; gap: 8px; }
+      .stat {
+        background: var(--surface-2); border-radius: 10px; padding: 7px 11px;
+        font-size: 13.5px; color: var(--ink-2);
+      }
+      .stat b { color: var(--ink); font-weight: 800; }
+      .sigue {
+        border-top: 1px dashed var(--line); padding-top: 10px;
+        font-size: 14px; color: var(--ink-2);
+      }
+      .sigue b { color: var(--ink); font-weight: 700; }
+      .foot { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+      .pill {
+        display: inline-flex; align-items: center; gap: 6px;
+        font-size: 12.5px; font-weight: 800; padding: 5px 11px; border-radius: 999px;
+      }
+      .pill::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+      .pill.verde { background: var(--green-soft); color: var(--green); }
+      .pill.ambar { background: var(--amber-soft); color: var(--amber); }
+      .pill.gris { background: var(--gray-soft); color: var(--ink-2); }
+      .pill.roja { background: var(--red-soft); color: var(--red); }
+      .fecha { font-size: 12.5px; color: var(--ink-3); font-weight: 600; }
+      a.ext {
+        color: var(--gold); font-weight: 700; font-size: 14px; text-decoration: none;
+        display: inline-flex; align-items: center; min-height: 36px; padding: 4px 2px;
+      }
+      a.ext:hover { text-decoration: underline; }
+
+      /* ---------- Ruta y horario ---------- */
+      .doble { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 30px; }
+      .panel {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 18px;
+        padding: 20px; box-shadow: var(--shadow);
+      }
+      .panel h2 { margin: 0 0 4px; font-size: 20px; font-weight: 900; letter-spacing: -0.01em; }
+      .panel .sub2 { color: var(--ink-2); font-size: 14px; margin: 0 0 14px; }
+      .ruta { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
+      .ruta li { display: flex; gap: 12px; padding: 11px 0; border-top: 1px solid var(--line); }
+      .ruta li:first-child { border-top: 0; padding-top: 2px; }
+      .ruta .n {
+        width: 28px; height: 28px; border-radius: 50%; flex: none;
+        background: var(--gold-soft); color: var(--gold);
+        font-weight: 900; font-size: 14px; display: grid; place-items: center;
+      }
+      .ruta .t b { display: block; font-size: 15.5px; }
+      .ruta .t span { color: var(--ink-2); font-size: 14px; }
+      .horario { list-style: none; margin: 0; padding: 0; }
+      .horario li {
+        display: flex; gap: 14px; align-items: baseline;
+        padding: 10px 0; border-top: 1px solid var(--line);
+      }
+      .horario li:first-child { border-top: 0; padding-top: 2px; }
+      .horario .hora { font-weight: 900; font-size: 17px; min-width: 62px; }
+      .horario .que b { display: block; font-size: 15.5px; }
+      .horario .que span { color: var(--ink-2); font-size: 14px; }
+
+      .decisiones { margin-top: 12px; }
+      .decisiones ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+      .decisiones li {
+        background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
+        padding: 14px 16px; font-size: 15px; color: var(--ink-2); box-shadow: var(--shadow);
+      }
+      .decisiones li b { color: var(--ink); }
+
+      footer { margin-top: 34px; color: var(--ink-3); font-size: 13.5px; text-align: center; }
+
+      @media (max-width: 720px) {
+        .totales { grid-template-columns: repeat(2, 1fr); }
+        .doble { grid-template-columns: 1fr; }
+        .apuesta .mini { grid-template-columns: 1fr; }
+        .grid { grid-template-columns: 1fr; }
+      }
+
+      /* ---------- TV ---------- */
+      html[data-hatch-target="tv"] .wrap { max-width: 1500px; }
+      html[data-hatch-target="tv"] body { font-size: 19px; }
+      html[data-hatch-target="tv"] .grid { grid-template-columns: repeat(auto-fill, minmax(430px, 1fr)); }
+
+      /* ---------- Widget ---------- */
+      .widget { display: none; }
+      html[data-hatch-view="widget"] .app { display: none; }
+      html[data-hatch-view="widget"] .widget {
+        display: flex; flex-direction: column; height: 100%;
+        padding: 16px 12px 12px; color: var(--ink);
+        font-family: "Archivo", system-ui, sans-serif;
+      }
+      html[data-hatch-view="widget"] body { padding-bottom: 0; }
+      .w-tag { font-size: 11px; line-height: 13px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; color: var(--gold); margin: 0 12px; }
+      .w-big { font-size: 48px; line-height: 52px; font-weight: 900; letter-spacing: -0.02em; margin: 4px 12px 0; }
+      .w-big small { font-size: 22px; line-height: 28px; font-weight: 700; color: var(--ink-2); letter-spacing: 0; }
+      .w-rows { margin: 10px 12px 0; display: grid; gap: 7px; }
+      .w-row { display: flex; gap: 10px; align-items: baseline; font-size: 14px; line-height: 20px; }
+      .w-row .h { font-weight: 900; min-width: 46px; }
+      .w-row .q { color: var(--ink-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .w-row .q b { color: var(--ink); font-weight: 700; }
+      .w-note { margin: 8px 12px 0; font-size: 13px; line-height: 18px; color: var(--ink-2); }
+      .w-short { display: none; margin: 8px 12px 0; font-size: 12px; line-height: 16px; color: var(--ink-2); font-weight: 600; }
+      html[data-hatch-size="medium"] .widget { padding-top: 12px; }
+      html[data-hatch-size="medium"] .w-big { font-size: 30px; line-height: 34px; margin-top: 2px; }
+      html[data-hatch-size="medium"] .w-big small { font-size: 16px; line-height: 20px; }
+      html[data-hatch-size="medium"] .w-rows { margin-top: 8px; gap: 4px; }
+      html[data-hatch-size="medium"] .w-row { font-size: 13px; line-height: 18px; }
+      html[data-hatch-size="medium"] .w-note { display: none; }
+      html[data-hatch-size="small"] .w-big { font-size: 30px; line-height: 34px; }
+      html[data-hatch-size="small"] .w-big small { display: block; font-size: 15px; line-height: 20px; }
+      html[data-hatch-size="small"] .w-rows { display: none; }
+      html[data-hatch-size="small"] .w-note { display: none; }
+      html[data-hatch-size="small"] .w-short { display: block; }
+      html[data-hatch-size="watch"] .w-big { font-size: 30px; line-height: 34px; }
+      html[data-hatch-size="watch"] .w-big small { display: block; font-size: 14px; line-height: 18px; }
+      html[data-hatch-size="watch"] .w-rows { display: none; }
+      html[data-hatch-size="watch"] .w-note { display: none; }
+      html[data-hatch-size="watch"] .w-short { display: block; }
+      html[data-hatch-size="watch_round"] .widget { align-items: center; text-align: center; padding-top: 30px; }
+      html[data-hatch-size="watch_round"] .w-rows { display: none; }
+      html[data-hatch-size="watch_round"] .w-note { display: none; }
+      html[data-hatch-size="watch_round"] .w-short { display: block; margin-left: 24px; margin-right: 24px; }
+      html[data-hatch-size="watch_round"] .w-big { font-size: 30px; line-height: 34px; }
+      html[data-hatch-size="watch_round"] .w-big small { display: block; font-size: 13px; }
+    </style>
+  </head>
+  <body>
+    <!-- ================= WIDGET ================= -->
+    <section class="widget" aria-label="Lo que sale hoy">
+      <p class="w-tag">Hoy salen</p>
+      <p class="w-big num">4 <small>publicaciones</small></p>
+      <div class="w-rows">
+        <div class="w-row"><span class="h num">9:00</span><span class="q"><b>Animales</b> · Así Sería Tu Vida</span></div>
+        <div class="w-row"><span class="h num">13:00</span><span class="q"><b>Quisqueya Animada</b> · historia</span></div>
+        <div class="w-row"><span class="h num">15:00</span><span class="q"><b>Quisqueya Reserva</b> · geografía</span></div>
+        <div class="w-row"><span class="h num">18:00</span><span class="q"><b>Secretos Ocultos</b> · TikTok</span></div>
+      </div>
+      <p class="w-note">La apuesta de ahora: los animales. La rata pasó las 13 mil vistas y el TikTok de animales es el que mejor se mueve.</p>
+      <p class="w-short">9:00 · 13:00 · 15:00 · 18:00</p>
+    </section>
+
+    <!-- ================= APP ================= -->
+    <div class="app wrap">
+      <header class="head">
+        <h1>Tablero de mis cuentas</h1>
+        <p class="sub">Todas tus páginas, canales y cuentas en un solo lugar: <strong>qué es cada una, cómo va y qué sigue</strong>. Sin entrar cuenta por cuenta.</p>
+        <span class="corte"><span class="dot"></span> Cifras al 8 de diciembre de 2026 · el conteo se renueva cada domingo a las 11:00</span>
+      </header>
+
+      <div class="totales" aria-label="Resumen">
+        <div class="total"><div class="v num">20</div><div class="k">cuentas y páginas</div></div>
+        <div class="total"><div class="v num">5</div><div class="k">plataformas</div></div>
+        <div class="total"><div class="v num">4</div><div class="k">publicaciones al día</div></div>
+        <div class="total"><div class="v num">1</div><div class="k">invitación a monetizar (Meta)</div></div>
+      </div>
+
+      <div class="apuesta">
+        <div>
+          <span class="tag">La apuesta de ahora</span>
+          <h2>Los animales son lo que está caminando</h2>
+          <p>Es la única línea con público de verdad: un tema que casi nadie hace en español. La energía va ahí — en Facebook y en el TikTok de @neon.protocol — y lo demás sale solo con lo que ya está programado.</p>
+        </div>
+        <div class="mini">
+          <div>
+            <div class="n">Así Sería Tu Vida · Facebook</div>
+            <div class="d"><span class="big num">13 mil+</span> vistas en el video de la rata · la mosca pasó las 1,200</div>
+          </div>
+          <div>
+            <div class="n">@neon.protocol · TikTok</div>
+            <div class="d">La cuenta de TikTok que mejor se está moviendo de todas</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="filtros" aria-label="Filtrar por plataforma">
+        <button type="button" data-f="todas" aria-pressed="true">Todas</button>
+        <button type="button" data-f="facebook" aria-pressed="false">Facebook</button>
+        <button type="button" data-f="youtube" aria-pressed="false">YouTube</button>
+        <button type="button" data-f="tiktok" aria-pressed="false">TikTok</button>
+        <button type="button" data-f="instagram" aria-pressed="false">Instagram</button>
+        <button type="button" data-f="otras" aria-pressed="false">Otras</button>
+      </nav>
+
+      <!-- ============ FACEBOOK ============ -->
+      <section class="plat" data-plat="facebook" aria-label="Facebook">
+        <div class="plat-head">
+          <h2>Facebook</h2><span class="count num">8 páginas y perfil</span>
+          <span class="nota">Donde está tu invitación a monetizar y tu página más grande.</span>
+        </div>
+        <div class="grid">
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot fb"></span>
+              <div><h3>Así Sería Tu Vida</h3><div class="handle">Página · serie de animales</div></div>
+              <span class="star" title="La apuesta principal">★</span>
+            </div>
+            <p class="desc">La vida de un animal contada en segunda persona, del nacimiento a la muerte: «Así sería toda tu vida si nacieras siendo un…». Un video al día a las 9:00 con el banco ya hecho, programado hasta el 2 de enero.</p>
+            <div class="stats">
+              <span class="stat"><b class="num">13 mil+</b> vistas · la rata</span>
+              <span class="stat"><b class="num">1,200+</b> vistas · la mosca</span>
+              <span class="stat">Parte <b class="num">41</b> · el comején, listo</span>
+            </div>
+            <p class="sigue"><b>Lo que sigue:</b> la producción está en pausa; el comején quedó terminado y sin programar.</p>
+            <div class="foot"><span class="pill verde">Activa · la que crece</span><span class="fecha">Banco hasta el 2 ene</span></div>
+          </article>
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot fb"></span>
+              <div><h3>Quisqueya Animada</h3><div class="handle">Página · Historia Dominicana Animada</div></div>
+            </div>
+            <p class="desc">Tus muñequitos grises contando la historia dominicana con humor. Es tu página más grande y la primera en la fila para monetizar: Meta ya te envió la invitación.</p>
+            <div class="stats">
+              <span class="stat"><b class="num">10,000</b> seguidores</span>
+              <span class="stat"><b class="num">150,000</b> vistas en 28 días</span>
+              <span class="stat">Pago mínimo de Meta: <b class="num">$100</b></span>
+            </div>
+            <p class="sigue"><b>Lo que sigue:</b> sale sola, 1 video al día a las 13:00 hasta el 29 de diciembre (Colón el 25, el Origen del béisbol el 29). Sin producción nueva.</p>
+            <div class="foot"><span class="pill ambar">Programada</span><span class="fecha">Conteo del 29 nov</span></div>
+          </article>
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot fb"></span>
+              <div><h3>Vivencias del Campo</h3><div class="handle">Página · historias del campo</div></div>
+            </div>
+            <p class="desc">Personajes del campo conversando entre ellos, estilo Historias del Batey. Cada video lleva personajes nuevos, creados para esa historia.</p>
+            <div class="stats">
+              <span class="stat"><b class="num">228</b> vistas · el dominó, en pocas horas</span>
+              <span class="stat"><b class="num">219</b> vistas · «El primer corte»</span>
+            </div>
+            <p class="sigue"><b>Lo que sigue:</b> el colmado narrado sube el martes 8 de diciembre a las 14:20. La prueba era 300 vistas en 24 horas.</p>
+            <div class="foot"><span class="pill ambar">En prueba</span><span class="fecha">Datos del 7 dic</span></div>
+          </article>
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot fb"></span>
+              <div><h3>Campo del Mundo</h3><div class="handle">Página · agricultura</div></div>
+            </div>
+            <p class="desc">Convertida el 7 de diciembre a videos informativos de agricultura, estilo YeiAgro: siembra, poda y cosecha explicados paso a paso.</p>
+            <div class="stats">
+              <span class="stat">Primera prueba: <b>el limonero</b></span>
+            </div>
+            <p class="sigue"><b>Lo que sigue:</b> el video del limón es lo primero cuando se renueve el presupuesto de clips. Si no se mueve, la agricultura se suelta y todo va a los animales — decisión tuya, ya tomada.</p>
+            <div class="foot"><span class="pill ambar">En prueba</span><span class="fecha">Decisión pendiente del limón</span></div>
+          </article>
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot fb"></span>
+              <div><h3>Me Dejó En Visto</h3><div class="handle">Página · historia de chat</div></div>
+            </div>
+            <p class="desc">La historia contada como conversación de WhatsApp. La Parte 1 ya salió en Facebook, YouTube y TikTok a la vez.</p>
+            <div class="stats">
+              <span class="stat"><b>Parte 1</b> publicada el 8 dic</span>
+              <span class="stat">Prueba: <b class="num">10</b> Shorts</span>
+            </div>
+            <p class="sigue"><b>Lo que sigue:</b> Facebook es donde esta historia tiene que probarse. Si no se mueve ahí, la página se guarda para otro contenido que sí valga la pena.</p>
+            <div class="foot"><span class="pill ambar">En prueba</span><span class="fecha">Prueba en curso</span></div>
+          </article>
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot fb"></span>
+              <div><h3>Historias de la Biblia</h3><div class="handle">Página · creada el 30 de noviembre</div></div>
+            </div>
+            <p class="desc">Historias bíblicas con su cita exacta de capítulo y versículo. Los videos se quedan solo en esta página.</p>
+            <div class="stats">
+              <span class="stat"><b class="num">2</b> seguidores</span>
+              <span class="stat">Publicados: <b>David</b> y <b>Moisés</b></span>
+            </div>
+            <p class="sigue"><b>Lo que sigue:</b> página nueva, creciendo desde cero.</p>
+            <div class="foot"><span class="pill verde">Activa</span><span class="fecha">Conteo del 1 dic</span></div>
+          </article>
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot fb"></span>
+              <div><h3>El Patio de las Historias</h3><div class="handle">Página · en pausa</div></div>
+            </div>
+            <p class="desc">Página anterior, detenida por ahora. Nada de Quisqueya Animada se sube aquí.</p>
+            <div class="stats">
+              <span class="stat"><b class="num">8</b> seguidores</span>
+              <span class="stat"><b class="num">39</b> Reels</span>
+              <span class="stat"><b class="num">4,234</b> vistas</span>
+            </div>
+            <p class="sigue"><b>Lo que sigue:</b> sin acceso de publicación por el momento; queda guardada.</p>
+            <div class="foot"><span class="pill gris">Pausada</span><span class="fecha">Revisión del 4 dic</span></div>
+          </article>
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot fb"></span>
+              <div><h3>Alejandro Mejia</h3><div class="handle">Tu perfil personal</div></div>
+            </div>
+            <p class="desc">Cada Reel de Quisqueya Animada se comparte aquí tres veces: en la historia de la página, en tu muro y en tu historia. Siempre compartiendo el Reel, nunca subiéndolo de nuevo.</p>
+            <div class="foot"><span class="pill verde">Activo</span></div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ============ YOUTUBE ============ -->
+      <section class="plat" data-plat="youtube" aria-label="YouTube">
+        <div class="plat-head">
+          <h2>YouTube</h2><span class="count num">5 canales</span>
+          <span class="nota">Los Shorts se mueven; los largos todavía no despegan en canales pequeños.</span>
+        </div>
+        <div class="grid">
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot yt"></span>
+              <div><h3>Me Dejó En Visto</h3><div class="handle">@MeDejoEnVisto · antes Showyn1</div></div>
+            </div>
+            <p class="desc">El canal de la historia de chat. Quedó limpio el 8 de diciembre — verificado y con su audiencia — y arrancó de nuevo con la Parte 1.</p>
+            <div class="stats">
+              <span class="stat"><b class="num">950</b> suscriptores</span>
+              <span class="stat"><b>Verificado</b> por teléfono</span>
+              <span class="stat">Prueba: <b class="num">10</b> Shorts</span>
+            </div>
+            <p class="sigue"><b>Lo que sigue:</b> terminar la prueba de los 10 Shorts y que los números decidan si la línea continúa.</p>
+            <div class="foot"><span class="pill ambar">En prueba</span><span class="fecha">Al 8 dic</span></div>
+          </article>
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot yt"></span>
+              <div><h3>Quisqueya Reserva</h3><div class="handle">@QuisqueyaReserva · geografía</div></div>
+            </div>
+            <p class="desc">«¿Qué pasaría si este país desapareciera?» — un Short diario a las 15:00 y un video largo cada 4 días. La publicación se reinició el 7 de diciembre con El Salvador.</p>
+            <div class="stats">
+              <span class="stat"><b>Short diario</b> 15:00</span>
+              <span class="stat"><b>Largo</b> cada 4 días</span>
+            </div>
+            <p class="sigue"><b>Lo que sigue:</b> el banco corre solo hasta el 31 de diciembre, sin producción nueva.</p>
+            <div class="foot"><span class="pill ambar">Programada</span><span class="fecha">Hasta el 31 dic</span></div>
+          </article>
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot yt"></span>
+              <div><h3>Tu Multiverso</h3><div class="handle">«¿Qué pasaría si…?» · stickman</div></div>
+            </div>
+            <p class="desc">Premisas imposibles con tu stickman de sudadera azul: mitología, el Olimpo, otros mundos. Los Shorts son lo que funciona aquí.</p>
+            <div class="stats">
+              <span class="stat"><b class="num">~1,000</b> vistas · el Short que más llega</span>
+              <span class="stat">Largos: <b>sin despegue</b></span>
+            </div>
+            <p class="sigue"><b>Lo que sigue:</b> el banco programado corre hasta mediados de enero. La decisión de pararlo del todo quedó pendiente.</p>
+            <div class="foot"><span class="pill gris">En pausa</span><span class="fecha">Banco hasta mediados de ene</span></div>
+          </article>
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot yt"></span>
+              <div><h3>La Granja Cantora</h3><div class="handle">@GranjaCantora · infantil</div></div>
+            </div>
+            <p class="desc">Canciones infantiles animadas en 3D: el sapo cantor con su chaleco amarillo, el pato bailarín con su gorra roja. Las canciones se hacen en Gemini; el sonido de los clips se quita y queda solo la canción en español.</p>
+            <div class="stats">
+              <span class="stat"><b class="num">2</b> suscriptores</span>
+              <span class="stat"><b>«Made for kids»</b></span>
+              <span class="stat"><b>Verificado</b></span>
+            </div>
+            <p class="sigue"><b>Lo que sigue:</b> el Short del sapo va por la mitad (3 clips listos) y está en pausa hasta que tú avises. Después va el pato, y luego el largo del sapo.</p>
+            <div class="foot"><span class="pill gris">Pausada · espera tu aviso</span><span class="fecha">Al 7 dic</span></div>
+          </article>
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot yt"></span>
+              <div><h3>24 Horas Siendo</h3><div class="handle">Canal · formato por probar</div></div>
+            </div>
+            <p class="desc">«24 horas siendo…» — un formato que en inglés mueve millones, pero en español todavía no está probado: las referencias en español andan entre 9 y 140 vistas.</p>
+            <p class="sigue"><b>Lo que sigue:</b> la recomendación es una prueba barata en Shorts. Todavía no está aprobada.</p>
+            <div class="foot"><span class="pill gris">En evaluación</span></div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ============ TIKTOK ============ -->
+      <section class="plat" data-plat="tiktok" aria-label="TikTok">
+        <div class="plat-head">
+          <h2>TikTok</h2><span class="count num">4 cuentas</span>
+          <span class="nota">Las tres principales están en región Francia, para el Creator Rewards.</span>
+        </div>
+        <div class="grid">
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot tt"></span>
+              <div><h3>@neon.protocol</h3><div class="handle">Así Sería Tu Vida · animales</div></div>
+              <span class="star" title="La apuesta principal">★</span>
+            </div>
+            <p class="desc">La cuenta que antes era Uga ahora lleva la serie de animales — y es la de TikTok que mejor se está moviendo. Aquí va la energía junto con la página de Facebook.</p>
+            <div class="stats">
+              <span class="stat">Serie: <b>Así Sería Tu Vida</b></span>
+              <span class="stat">Región: <b>Francia</b></span>
+            </div>
+            <div class="foot"><span class="pill verde">Activa · la que crece</span></div>
+          </article>
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot tt"></span>
+              <div><h3>@chumake.rd</h3><div class="handle">Tu Multiverso · y la historia de chat</div></div>
+            </div>
+            <p class="desc">La cuenta de Tu Multiverso. Aquí también salió la Parte 1 de Me Dejó En Visto, con su foto y descripción ya puestas; los tres videos viejos quedaron en privado.</p>
+            <div class="stats">
+              <span class="stat"><b>Parte 1</b> pública · 8 dic</span>
+              <span class="stat">Región: <b>Francia</b></span>
+            </div>
+            <div class="foot"><span class="pill verde">Activa</span></div>
+          </article>
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot tt"></span>
+              <div><h3>@chichoenelcampo</h3><div class="handle">Quisqueya Animada · historia dominicana</div></div>
+            </div>
+            <p class="desc">La historia dominicana animada en TikTok, en su propio perfil separado. Sesión abierta y verificada.</p>
+            <div class="stats">
+              <span class="stat"><b>1 video al día</b> · 13:00</span>
+              <span class="stat">Región: <b>Francia</b></span>
+            </div>
+            <p class="sigue"><b>Lo que sigue:</b> el 14 de diciembre la cuenta pasa a llamarse <b>@quisqueyanimada</b>.</p>
+            <div class="foot"><span class="pill ambar">Programada</span><span class="fecha">Cambio de nombre: 14 dic</span></div>
+          </article>
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot tt"></span>
+              <div><h3>Secretos Ocultos del Mundo</h3><div class="handle">TikTok · misterios, diario 18:00</div></div>
+            </div>
+            <p class="desc">Misterios del mundo todos los días a las 18:00. Arrancó fuerte — las islas llegaron casi a 400 vistas — pero al terminar la prueba de cuenta nueva los últimos videos no pasan de 30.</p>
+            <div class="stats">
+              <span class="stat"><b class="num">9</b> seguidores</span>
+              <span class="stat"><b class="num">64</b> me gusta</span>
+              <span class="stat"><b class="num">34</b> vistas · Pompeya</span>
+            </div>
+            <p class="sigue"><b>Lo que sigue:</b> sigue saliendo a diario; hoy toca la Isla Oak, a las 18:00.</p>
+            <div class="foot"><span class="pill verde">Activa</span><span class="fecha">Datos del 7 dic</span></div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ============ INSTAGRAM ============ -->
+      <section class="plat" data-plat="instagram" aria-label="Instagram">
+        <div class="plat-head">
+          <h2>Instagram</h2><span class="count num">2 cuentas</span>
+        </div>
+        <div class="grid">
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot ig"></span>
+              <div><h3>@alejandro.jrpm</h3><div class="handle">Tu cuenta personal</div></div>
+            </div>
+            <p class="desc">Conectada el 4 de diciembre a «Así Sería Tu Vida»: los videos de los animales que salen en Facebook llegan también aquí.</p>
+            <div class="foot"><span class="pill verde">Activa</span></div>
+          </article>
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot ig"></span>
+              <div><h3>@neon.protocol17</h3><div class="handle">Tu cuenta profesional</div></div>
+            </div>
+            <p class="desc">Tu cuenta de trabajo en Instagram, separada de la personal.</p>
+            <div class="foot"><span class="pill verde">Activa</span></div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ============ OTRAS ============ -->
+      <section class="plat" data-plat="otras" aria-label="Otras plataformas">
+        <div class="plat-head">
+          <h2>Otras</h2><span class="count num">1 cuenta</span>
+        </div>
+        <div class="grid">
+
+          <article class="card">
+            <div class="top">
+              <span class="pdot kw"></span>
+              <div><h3>@Chumake17</h3><div class="handle">Kwai · Frutinovela</div></div>
+            </div>
+            <p class="desc">La línea de frutinovelas. El dueño original reclamó los derechos de autor, así que la línea se abandonó el 3 de diciembre y los videos quedaron archivados o en privado.</p>
+            <div class="foot"><span class="pill roja">Cerrada</span><span class="fecha">Desde el 3 dic</span></div>
+          </article>
+
+        </div>
+      </section>
+
+      <!-- ============ RUTA + HORARIO ============ -->
+      <div class="doble">
+        <div class="panel">
+          <h2>La ruta para monetizar</h2>
+          <p class="sub2">El orden de prioridad según el conteo del 29 de noviembre. La meta: que una cuenta pague, y con eso se paga Muse.</p>
+          <ol class="ruta">
+            <li><span class="n num">1</span><div class="t"><b>Quisqueya Animada · Facebook</b><span>Invitación de Meta ya recibida. Es la más cerca: falta llegar al pago mínimo de $100.</span></div></li>
+            <li><span class="n num">2</span><div class="t"><b>La Granja Cantora · YouTube</b><span>El canal infantil, segundo en la fila.</span></div></li>
+            <li><span class="n num">3</span><div class="t"><b>Me Dejó En Visto</b><span>La historia de chat, en su prueba de 10 Shorts.</span></div></li>
+            <li><span class="n num">4</span><div class="t"><b>Tu Multiverso</b><span>Con el banco corriendo hasta mediados de enero.</span></div></li>
+            <li><span class="n num">5</span><div class="t"><b>TikTok Creator Rewards</b><span>Pide 10,000 seguidores en una sola cuenta. Hoy la más cercana es la de los animales.</span></div></li>
+          </ol>
+        </div>
+
+        <div class="panel">
+          <h2>Lo que sale cada día</h2>
+          <p class="sub2">Todo esto sale solo, con lo ya programado. Tú no tienes que tocar nada.</p>
+          <ul class="horario">
+            <li><span class="hora num">9:00</span><div class="que"><b>Así Sería Tu Vida</b><span>Animales · Facebook y TikTok — banco hasta el 2 de enero</span></div></li>
+            <li><span class="hora num">13:00</span><div class="que"><b>Quisqueya Animada</b><span>Historia dominicana · Facebook y TikTok — hasta el 29 de diciembre</span></div></li>
+            <li><span class="hora num">15:00</span><div class="que"><b>Quisqueya Reserva</b><span>Geografía · Short diario y largo cada 4 días — hasta el 31 de diciembre</span></div></li>
+            <li><span class="hora num">18:00</span><div class="que"><b>Secretos Ocultos del Mundo</b><span>Misterios · TikTok, todos los días</span></div></li>
+            <li><span class="hora num">Dom 11:00</span><div class="que"><b>Conteo de resultados</b><span>Vistas, suscriptores y seguidores de todo, comparados con el domingo anterior</span></div></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="panel decisiones">
+        <h2>Decisiones en la mesa</h2>
+        <p class="sub2">Lo que está esperando un número o una fecha, para que no se te pierda nada.</p>
+        <ul>
+          <li><b>El limonero decide Campo del Mundo.</b> Cuando salga el video, se mira cómo le va: si no se mueve, la agricultura se suelta y toda la energía va a los animales.</li>
+          <li><b>La chat-story se decide con 10 Shorts.</b> La Parte 1 de Me Dejó En Visto ya está en YouTube, Facebook y TikTok; Facebook es la prueba de fuego.</li>
+          <li><b>El 14 de diciembre</b> la cuenta de TikTok @chichoenelcampo pasa a llamarse @quisqueyanimada.</li>
+          <li><b>El sapo espera tu aviso.</b> La Granja Cantora está en pausa: cuando digas, se siguen los clips y después va el pato bailarín.</li>
+          <li><b>Tu Multiverso:</b> el banco corre hasta mediados de enero; la decisión de pararlo del todo quedó pendiente.</li>
+        </ul>
+      </div>
+
+      <footer>Tablero de Alejandro Mejía · Boca Chica · Las cifras son las del último conteo guardado; se renuevan con el conteo de cada domingo.</footer>
+    </div>
+
+    <script>
+      (function () {
+        var botones = document.querySelectorAll(".filtros button");
+        var secciones = document.querySelectorAll("section.plat");
+        botones.forEach(function (b) {
+          b.addEventListener("click", function () {
+            botones.forEach(function (x) { x.setAttribute("aria-pressed", "false"); });
+            b.setAttribute("aria-pressed", "true");
+            var f = b.getAttribute("data-f");
+            secciones.forEach(function (s) {
+              s.hidden = f !== "todas" && s.getAttribute("data-plat") !== f;
+            });
+          });
+        });
+      })();
+    </script>
+  </body>
+</html>
